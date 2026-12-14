@@ -1,0 +1,27 @@
+# Build artifacts
+*.obj
+*.sys
+*.exe
+*.pdb
+*.exp
+*.lib
+*.bak.sys
+*.signed.bak.sys
+
+# Catalog / generated
+*.cat
+
+# Local tooling / debug
+Dbgview.exe
+dbgview.zip
+catTest*.cmd
+vbNI.cmd
+vbreader-cert-new.cer
+
+# Folders
+winring0/
+.vs/
+
+# OS
+Thumbs.db
+Desktop.ini

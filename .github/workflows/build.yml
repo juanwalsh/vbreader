@@ -1,0 +1,44 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Windows Driver Kit (WDK)
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          # WDK installer (matches build.cmd default 10.0.26100.0; falls back to 10.0.18362.0)
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/?linkid=2237193" -OutFile "$env:RUNNER_TEMP\wdk.exe"
+          Start-Process -FilePath "$env:RUNNER_TEMP\wdk.exe" -ArgumentList "/quiet", "/norestart" -Wait
+
+      - name: Build driver (vbreader.sys)
+        shell: cmd
+        run: |
+          call build.cmd
+
+      - name: Upload unsigned artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vbreader-unsigned
+          path: vbreader.sys
+
+      # --- SignPath open-source signing (enable after SignPath approves the project) ---
+      # - name: Sign via SignPath
+      #   uses: signpath/github-action@v2
+      #   with:
+      #     sign-path-api-token:        ${{ secrets.SIGNPATH_API_TOKEN }}
+      #     sign-path-organization-id:  ${{ secrets.SIGNPATH_ORG_ID }}
+      #     sign-path-project-id:       ${{ secrets.SIGNPATH_PROJECT_ID }}
+      #     sign-path-signing-policy-id: ${{ secrets.SIGNPATH_POLICY_ID }}
+      #     github-artifact-id:         ${{ github.event.repository.name }}
+      #     github-release-id:          ${{ github.run_id }}

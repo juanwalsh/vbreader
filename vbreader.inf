@@ -1,0 +1,26 @@
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = System
+ClassGuid   = {4d36e97d-e325-11ce-bfc1-08002be10318}
+Provider    = %ProviderName%
+CatalogFile = vbreader.cat
+DriverVer   = 12/13/2026,1.0.0.0
+
+[DestinationDirs]
+DefaultDestDir = 12
+
+[DefaultInstall]
+CopyFiles = VbReader_CopyFiles
+
+[VbReader_CopyFiles]
+vbreader.sys
+
+[SourceDisksNames]
+1 = %DiskName%,,,""
+
+[SourceDisksFiles]
+vbreader.sys = 1,,
+
+[Strings]
+ProviderName = "VbReader"
+DiskName     = "VbReader Disk"
