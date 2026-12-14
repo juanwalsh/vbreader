@@ -1,10 +1,29 @@
 @echo off
 setlocal
-call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul
 
+:: --- locate vcvars64.bat (BuildTools local / Enterprise-Professional-Community on CI) ---
+set "VCVARS="
+if not defined VCVARS if exist "%ProgramFiles(x86)%\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS=%ProgramFiles(x86)%\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+if not defined VCVARS if exist "%ProgramFiles%\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS=%ProgramFiles%\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
+if not defined VCVARS if exist "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS=%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+if not defined VCVARS if exist "%ProgramFiles%\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS=%ProgramFiles%\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvars64.bat"
+if not defined VCVARS if exist "%ProgramFiles%\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" set "VCVARS=%ProgramFiles%\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+if defined VCVARS goto :vcvars_ok
+echo [error] vcvars64.bat not found
+exit /b 1
+:vcvars_ok
+call "%VCVARS%" >nul
+
+:: --- locate WDK: newest version folder that has km\ntddk.h ---
 set "WDKROOT=C:\Program Files (x86)\Windows Kits\10"
-set "WDKVER=10.0.26100.0"
-if not exist "%WDKROOT%\Include\%WDKVER%\km\ntddk.h" set "WDKVER=10.0.18362.0"
+set "WDKVER="
+for /f "delims=" %%V in ('dir /b /ad /o-n "%WDKROOT%\Include" 2^>nul') do (
+    if exist "%WDKROOT%\Include\%%V\km\ntddk.h" if not defined WDKVER set "WDKVER=%%V"
+)
+if defined WDKVER goto :wdk_ok
+echo [error] WDK not found under "%WDKROOT%"
+exit /b 1
+:wdk_ok
 
 set "INCLUDE=%WDKROOT%\Include\%WDKVER%\km;%WDKROOT%\Include\%WDKVER%\shared;%INCLUDE%"
 set "LIB=%WDKROOT%\Lib\%WDKVER%\km\x64;%LIB%"
