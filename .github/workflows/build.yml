@@ -33,27 +33,33 @@ jobs:
           call build.cmd
 
       - name: Upload unsigned artifact
+        id: upload-unsigned-artifact
         uses: actions/upload-artifact@v4
         with:
           name: vbreader-unsigned
           path: vbreader.sys
+          archive: false
 
-      # --- SignPath open-source signing (enable after SignPath approves the project) ---
-      # - name: Upload for signing
-      #   uses: actions/upload-artifact@v4
-      #   with:
-      #     name: signing-request
-      #     path: vbreader.sys
-      #
-      # - name: Sign via SignPath
-      #   uses: signpath/github-action-submit-signing-request@v3
-      #   with:
-      #     api-token:                ${{ secrets.SIGNPATH_API_TOKEN }}
-      #     organization-id:          ${{ secrets.SIGNPATH_ORG_ID }}
-      #     project-slug:             ${{ secrets.SIGNPATH_PROJECT_SLUG }}
-      #     signing-policy-slug:      ${{ secrets.SIGNPATH_POLICY_SLUG }}
-      #     artifact-configuration-slug: vbreader
-      #     github-artifact-id:       ${{ github.event.repository.name }}
-      #     github-token:             ${{ secrets.GITHUB_TOKEN }}
-      #     wait-for-completion:      true
-      #     output-artifact-directory: signed
+      # --- SignPath open-source signing ---
+      # The "Sign via SignPath" step only runs once the secret SIGNPATH_POLICY_SLUG is set.
+      # That happens after SignPath approves the open-source project and a signing policy
+      # exists. Until then the build + unsigned upload still run (no failure).
+      - name: Sign via SignPath
+        if: ${{ secrets.SIGNPATH_POLICY_SLUG != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token:           ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id:     ${{ secrets.SIGNPATH_ORG_ID }}
+          project-slug:        ${{ secrets.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ secrets.SIGNPATH_POLICY_SLUG }}
+          github-artifact-id:  ${{ steps.upload-unsigned-artifact.outputs.artifact-id }}
+          skip-decompress:     true
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Upload signed artifact
+        if: ${{ secrets.SIGNPATH_POLICY_SLUG != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: vbreader-signed
+          path: signed/vbreader.sys
