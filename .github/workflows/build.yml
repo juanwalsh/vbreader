@@ -3,8 +3,13 @@ name: build
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
 
 jobs:
   build:
@@ -44,12 +49,13 @@ jobs:
           archive: false
 
       # --- SignPath open-source signing ---
-      # The "Sign via SignPath" step only runs once the secret SIGNPATH_POLICY_SLUG is set.
-      # That happens after SignPath approves the open-source project and a signing policy
-      # exists. Until then the build + unsigned upload still run (no failure).
+      # The "Sign via SignPath" step only runs once the secret SIGNPATH_POLICY_SLUG is set,
+      # on release tags (v*) or manual workflow_dispatch. This keeps pushes/PRs fast and
+      # matches a release signing policy; every release still needs manual approval in SignPath.
+      # The action is pinned to commit a2c5b60 (v3.2).
       - name: Sign via SignPath
-        if: env.SIGNPATH_POLICY_SLUG != ''
-        uses: signpath/github-action-submit-signing-request@v3
+        if: env.SIGNPATH_POLICY_SLUG != '' && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v'))
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
         with:
           api-token:           ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id:     ${{ secrets.SIGNPATH_ORG_ID }}
@@ -58,10 +64,11 @@ jobs:
           github-artifact-id:  ${{ steps.upload-unsigned-artifact.outputs.artifact-id }}
           skip-decompress:     true
           wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
           output-artifact-directory: signed
 
       - name: Upload signed artifact
-        if: env.SIGNPATH_POLICY_SLUG != ''
+        if: env.SIGNPATH_POLICY_SLUG != '' && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v'))
         uses: actions/upload-artifact@v4
         with:
           name: vbreader-signed

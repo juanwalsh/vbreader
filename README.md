@@ -6,7 +6,7 @@ A minimal **kernel-mode memory reader/writer** for external game hacks (built ar
 
 Vanguard blocks user-mode `ReadProcessMemory` / `WriteProcessMemory` against the game process. This driver runs in **kernel mode** and copies memory directly with `KeStackAttachProcess` + `RtlCopyMemory`, so an external cheat can read (and write) game memory without injecting into the process.
 
-It also solves the **driver signature problem**: a self-signed `.sys` only loads with `testsigning ON`, but Vanguard requires it `OFF`. Signing through an open-source CA (e.g. [SignPath](https://signpath.io)) produces a driver that loads even with integrity checks on.
+It also targets the **driver signature problem**: a self-signed `.sys` only loads with `testsigning ON`, but Vanguard requires it `OFF`. Signing through an open-source CA (e.g. [SignPath](https://signpath.io)) produces an Authenticode-signed driver that can load without `testsigning` when Secure Boot is off. On Windows 10 1607+ / Windows 11 with Secure Boot **on**, Windows only loads kernel-mode drivers with a Microsoft-issued signature (attestation or WHQL via the Hardware Dev Center); an OV/EV certificate signature alone is not enough.
 
 ## IOCTLs
 
@@ -53,4 +53,23 @@ Reads the target PEB → image base → verifies the `MZ` signature, then perfor
 
 ## Signing (open-source)
 
-The driver is signed via an open-source signing service so it loads without `testsigning`. See the GitHub Actions workflow in `.github/workflows/build.yml`.
+The GitHub Actions workflow in `.github/workflows/build.yml` builds `vbreader.sys` (embedded version metadata: product `vbreader`, version `1.0.0.0`) on every push/PR. Once SignPath signing is configured (repository secrets `SIGNPATH_API_TOKEN`, `SIGNPATH_ORG_ID`, `SIGNPATH_PROJECT_SLUG`, `SIGNPATH_POLICY_SLUG`), the unsigned artifact is submitted to SignPath on `v*` tags and manual `workflow_dispatch` runs, and the signed `.sys` is uploaded as `vbreader-signed`.
+
+Signing status: workflow ready; pending SignPath Foundation approval and signing policy configuration.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [juanwalsh](https://github.com/juanwalsh) (repository owner)
+- Approvers: [juanwalsh](https://github.com/juanwalsh) (repository owner)
+- Privacy policy: This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+## Third-party components
+
+- **WinRing0** (GPL-3.0; original author hiyohiyo, maintained by GermanAizek): local, git-ignored reference checkout in `winring0/`. It is not required to build or run `vbreader` and is not part of the distributed driver. If you redistribute WinRing0 binaries, comply with GPL-3.0 (include source and license).
+- **Windows Driver Kit** headers and import libraries (`ntoskrnl.lib`, `hal.lib`, `bufferoverflowk.lib`) are used at build time only and are not redistributed here.

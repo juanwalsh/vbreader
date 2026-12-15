@@ -30,14 +30,19 @@ set "LIB=%WDKROOT%\Lib\%WDKVER%\km\x64;%LIB%"
 
 cd /d "%~dp0"
 if exist vbreader.obj del vbreader.obj
+if exist vbreader.res del vbreader.res
 if exist vbreader.sys del vbreader.sys
 
-echo [1/2] compiling vbreader.c (WDK %WDKVER%)
+echo [1/3] compiling vbreader.c (WDK %WDKVER%)
 cl /c /kernel /D _AMD64_ /W3 /Zp8 /Gy /Fo:vbreader.obj vbreader.c
 if errorlevel 1 goto :err
 
-echo [2/2] linking vbreader.sys
-link /OUT:vbreader.sys /DRIVER /SUBSYSTEM:NATIVE /ENTRY:DriverEntry /NODEFAULTLIB vbreader.obj ntoskrnl.lib hal.lib bufferoverflowk.lib
+echo [2/3] compiling version resource
+rc /nologo /fo vbreader.res vbreader.rc
+if errorlevel 1 goto :err
+
+echo [3/3] linking vbreader.sys
+link /OUT:vbreader.sys /DRIVER /SUBSYSTEM:NATIVE /ENTRY:DriverEntry /NODEFAULTLIB vbreader.obj vbreader.res ntoskrnl.lib hal.lib bufferoverflowk.lib
 if errorlevel 1 goto :err
 
 echo BUILD OK
