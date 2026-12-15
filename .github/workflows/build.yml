@@ -9,6 +9,9 @@ on:
 jobs:
   build:
     runs-on: windows-2022
+    # `secrets` is not allowed inside a step's `if`, so route it through job `env`.
+    env:
+      SIGNPATH_POLICY_SLUG: ${{ secrets.SIGNPATH_POLICY_SLUG }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,7 +48,7 @@ jobs:
       # That happens after SignPath approves the open-source project and a signing policy
       # exists. Until then the build + unsigned upload still run (no failure).
       - name: Sign via SignPath
-        if: ${{ secrets.SIGNPATH_POLICY_SLUG != '' }}
+        if: env.SIGNPATH_POLICY_SLUG != ''
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token:           ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -58,7 +61,7 @@ jobs:
           output-artifact-directory: signed
 
       - name: Upload signed artifact
-        if: ${{ secrets.SIGNPATH_POLICY_SLUG != '' }}
+        if: env.SIGNPATH_POLICY_SLUG != ''
         uses: actions/upload-artifact@v4
         with:
           name: vbreader-signed
